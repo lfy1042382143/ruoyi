@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ai.mapper.AiMessageMapper">
+
+    <resultMap type="AiMessage" id="AiMessageResult">
+        <result property="messageId"      column="message_id"/>
+        <result property="conversationId" column="conversation_id"/>
+        <result property="role"           column="role"/>
+        <result property="content"        column="content"/>
+        <result property="latencyMs"      column="latency_ms"/>
+        <result property="createTime"     column="create_time"/>
+    </resultMap>
+
+    <select id="selectMessagesByConversationId" resultMap="AiMessageResult">
+        select * from (
+            select message_id, conversation_id, role, content, latency_ms, create_time
+            from ai_message
+            where conversation_id = #{conversationId}
+            order by message_id desc
+            limit #{limit}
+        ) t order by message_id asc
+    </select>
+
+    <insert id="insertMessage" parameterType="AiMessage" useGeneratedKeys="true" keyProperty="messageId">
+        insert into ai_message (conversation_id, role, content, latency_ms, create_time)
+        values (#{conversationId}, #{role}, #{content}, #{latencyMs}, now())
+    </insert>
+
+    <delete id="deleteMessagesByConversationIds">
+        delete from ai_message
+        where conversation_id in
+        <foreach collection="conversationIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

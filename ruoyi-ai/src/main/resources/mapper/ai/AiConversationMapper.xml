@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.ai.mapper.AiConversationMapper">
+
+    <resultMap type="AiConversation" id="AiConversationResult">
+        <result property="conversationId" column="conversation_id"/>
+        <result property="userId"         column="user_id"/>
+        <result property="title"          column="title"/>
+        <result property="roleCode"       column="role_code"/>
+        <result property="messageCount"   column="message_count"/>
+        <result property="status"         column="status"/>
+        <result property="createBy"       column="create_by"/>
+        <result property="createTime"     column="create_time"/>
+        <result property="updateBy"       column="update_by"/>
+        <result property="updateTime"     column="update_time"/>
+        <result property="remark"         column="remark"/>
+    </resultMap>
+
+    <sql id="selectConversationVo">
+        select conversation_id, user_id, title, role_code, message_count, status,
+               create_by, create_time, update_by, update_time, remark
+        from ai_conversation
+    </sql>
+
+    <select id="selectConversationById" parameterType="Long" resultMap="AiConversationResult">
+        <include refid="selectConversationVo"/>
+        where conversation_id = #{conversationId} and status = '0'
+    </select>
+
+    <select id="selectConversationsByUserId" parameterType="Long" resultMap="AiConversationResult">
+        <include refid="selectConversationVo"/>
+        where user_id = #{userId} and status = '0'
+        order by update_time desc, conversation_id desc
+    </select>
+
+    <insert id="insertConversation" parameterType="AiConversation" useGeneratedKeys="true" keyProperty="conversationId">
+        insert into ai_conversation (
+            user_id, title, role_code, status, create_by, create_time, update_by, update_time
+        ) values (
+            #{userId}, #{title}, #{roleCode}, '0', #{createBy}, now(), #{createBy}, now()
+        )
+    </insert>
+
+    <update id="updateConversation" parameterType="AiConversation">
+        update ai_conversation
+        <set>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="roleCode != null and roleCode != ''">role_code = #{roleCode},</if>
+            <if test="messageCount != null">message_count = #{messageCount},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = now()
+        </set>
+        where conversation_id = #{conversationId} and user_id = #{userId} and status = '0'
+    </update>
+
+    <update id="updateMessageCount">
+        update ai_conversation
+        set message_count = greatest(0, ifnull(message_count, 0) + #{delta}), update_time = now()
+        where conversation_id = #{conversationId} and status = '0'
+    </update>
+
+    <update id="deleteConversationByIds">
+        update ai_conversation
+        set status = '1', update_time = now()
+        where status = '0' and user_id = #{userId}
+        and conversation_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+</mapper>
